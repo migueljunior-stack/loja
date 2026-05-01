@@ -486,15 +486,11 @@ const COLORS = {
   ivory:'#f5f0e8', coffee:'#d4a27f'
 };
 
-let PRODUCTS = [
-  {id:'p1',name:'Xuxinha Pérola Encantada',price:18.90,orig:24.90,desc:'Feita com cetim premium e acabamento em pérolas delicadas. Perfeita para ocasiões especiais ou uso diário com estilo.',cat:'premium',colors:['rose','ivory','lilac'],stock:15,sold:42,rating:4.9,reviews:28,emoji:'🎀',badge:'Mais Vendida'},
-  {id:'p2',name:'Xuxinha Veludo Real',price:14.90,orig:null,desc:'Veludo macio com elástico resistente de alta qualidade. Não marca o cabelo e dura muito mais que as convencionais.',cat:'veludo',colors:['lilac','rose','mint','sky'],stock:28,sold:87,rating:4.8,reviews:55,emoji:'💜',badge:'Favorita'},
-  {id:'p3',name:'Xuxinha Laço Duplo',price:22.50,orig:29.90,desc:'Design exclusivo com laço duplo artesanal. Cada peça é única, feita à mão com muito carinho.',cat:'laço',colors:['rose','butter','peach'],stock:8,sold:31,rating:5.0,reviews:19,emoji:'🌸',badge:'Exclusiva'},
-  {id:'p4',name:'Xuxinha Flor Bordada',price:26.90,orig:34.90,desc:'Mini flores bordadas à mão sobre tecido de algodão orgânico. Arte e sofisticação para o seu cabelo.',cat:'bordado',colors:['ivory','mint','peach'],stock:12,sold:23,rating:4.9,reviews:14,emoji:'🌼',badge:'Artesanal'},
-  {id:'p5',name:'Xuxinha Mini Tie-Dye',price:12.90,orig:null,desc:'Estampa tie-dye única, tingida à mão com corantes naturais. Cada peça é diferente — verdadeiramente exclusiva.',cat:'estampada',colors:['mint','sky','lilac'],stock:20,sold:64,rating:4.7,reviews:41,emoji:'🌈',badge:null},
-  {id:'p6',name:'Kit Festinha (3 unid)',price:39.90,orig:54.90,desc:'Kit especial com 3 xuxinhas combinando, perfeitas para presentear ou usar em ocasiões especiais.',cat:'kit',colors:['rose','lilac','butter'],stock:6,sold:18,rating:4.8,reviews:11,emoji:'✨',badge:'Kit Especial'},
-];
-
+let PRODUCTS = 
+JSON.parse(localStorage.getItem('products')) || [];
+  function saveProducts(){
+  localStorage.setItem('products', JSON.stringify(PRODUCTS));
+}
 let USERS   = [];
 let ORDERS  = [];
 let cart    = [];
@@ -607,7 +603,7 @@ function renderProducts(){
       <div class="prod-img">
         ${p.badge?`<span class="prod-badge ${p.badge==='Favorita'?'gold':''}">${p.badge}</span>`:''}
         <button class="wish-btn" onclick="event.stopPropagation();toggleWish('${p.id}')">${wished?'❤️':'🤍'}</button>
-        <span style="z-index:1;position:relative">${p.emoji}</span>
+        <img src="${p.img}" style="width:100%;height:100%;object-fit:cover">
       </div>
       <div class="prod-info">
         <div class="prod-name">${p.name}</div>
@@ -1090,23 +1086,91 @@ let editingProd = null;
 function renderAdmin(){
   $('page-admin').innerHTML = `
     <div class="admin-wrap">
-      <div class="admin-side">
-        <div class="admin-logo">
-          <div class="admin-logo-name">🎀 Pontinho</div>
-          <div class="admin-logo-sub">Encantado Admin</div>
-        </div>
-        <button class="aside-btn ${adminTab==='dashboard'?'active':''}" onclick="adminTab='dashboard';renderAdmin()">📊 Dashboard</button>
-        <button class="aside-btn ${adminTab==='products'?'active':''}" onclick="adminTab='products';renderAdmin()">📦 Produtos</button>
-        <button class="aside-btn ${adminTab==='add'?'active':''}" onclick="adminTab='add';editingProd=null;renderAdmin()">➕ Adicionar</button>
-        <button class="aside-btn ${adminTab==='orders'?'active':''}" onclick="adminTab='orders';renderAdmin()">🛒 Pedidos</button>
-        <div style="flex:1"></div>
-        <button class="aside-btn" style="color:#f87171" onclick="currentUser=null;showPage('home');renderProducts()">✕ Sair</button>
-      </div>
-      <div class="admin-main" id="admin-content"></div>
-    </div>`;
-  renderAdminContent();
-}
+      <div class="admin-main">
+        <div class="admin-page-title">Painel Admin 🎀</div>
 
+        <h3>Adicionar Produto</h3>
+
+        <div class="fg">
+          <input class="finput" id="prod-name" placeholder="Nome do produto"/>
+        </div>
+
+        <div class="fg">
+          <input class="finput" id="prod-price" placeholder="Preço (ex: 19.90)"/>
+        </div>
+
+        <div class="fg">
+          <input class="finput" id="prod-img" placeholder="URL da imagem"/>
+        </div>
+
+        <button class="btn btn-primary" onclick="addProduct()">Adicionar Produto</button>
+
+        <hr style="margin:20px 0">
+
+        <h3>Produtos Cadastrados</h3>
+
+        <div id="admin-products"></div>
+      </div>
+    </div>
+  `;
+
+  renderAdminProducts();
+}
+function addProduct(){
+  const name = $('prod-name').value;
+  const price = parseFloat($('prod-price').value);
+  const img = $('prod-img').value;
+
+  if(!name || !price || !img){
+    alert("Preencha tudo!");
+    return;
+  }
+
+  const newProduct = {
+    id: genId(),
+    name,
+    price,
+    img,
+    emoji: '🛍️',
+    colors: ['rose'],
+    stock: 10,
+    sold: 0,
+    rating: 5,
+    reviews: 0,
+    desc: ''
+  };
+
+  PRODUCTS.push(newProduct);
+  saveProducts();
+  renderProducts();
+  renderAdminProducts();
+
+  alert("Produto adicionado!");
+}
+  function renderAdminProducts(){
+  const container = $('admin-products');
+
+  if(PRODUCTS.length === 0){
+    container.innerHTML = "Nenhum produto ainda.";
+    return;
+  }
+
+  container.innerHTML = PRODUCTS.map(p => `
+    <div style="margin-bottom:10px;padding:10px;background:#fff;border-radius:10px">
+      <img src="${p.img}" width="50"><br>
+      <strong>${p.name}</strong><br>
+      R$ ${p.price}<br>
+      <button onclick="deleteProduct('${p.id}')">Excluir</button>
+    </div>
+  `).join('');
+}
+  function deleteProduct(id){
+  PRODUCTS = PRODUCTS.filter(p => p.id !== id);
+  saveProducts();
+  renderProducts();
+  renderAdminProducts();
+}
+  
 function renderAdminContent(){
   const el = $('admin-content');
   const totalRev = ORDERS.reduce((s,o)=>s+o.total,0);
